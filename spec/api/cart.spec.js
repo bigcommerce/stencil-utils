@@ -166,3 +166,114 @@ describe('getShippingQuotes', () => {
         expect(passedOptions.params).toEqual({ zip: '10001' });
     });
 });
+
+describe('updateLocale', () => {
+    const token = 'gql-token';
+    let cart;
+    let originalFetch;
+
+    const mockFetchResponse = (body, { ok = true, status = 200 } = {}) => {
+        global.fetch = jest.fn(() => Promise.resolve({ ok, status, json: () => Promise.resolve(body) }));
+    };
+
+    beforeEach(() => {
+        cart = new CartApi();
+        originalFetch = global.fetch;
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    test.each([
+        ['cartId', [null, 'it-IT', token]],
+        ['cartId (empty)', ['', 'it-IT', token]],
+        ['locale', ['cart-1', undefined, token]],
+        ['token', ['cart-1', 'it-IT', '  ']],
+    ])('returns an error without a request when %s is missing', (_, args) => {
+        global.fetch = jest.fn();
+        const callback = jest.fn();
+
+        cart.updateLocale(...args, callback);
+
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(callback).toHaveBeenCalledWith(expect.any(Error));
+    });
+
+    test('sends the mutation and returns the updated cart', async () => {
+        const updated = { entityId: 'cart-1', locale: 'it-IT' };
+        mockFetchResponse({ data: { cart: { updateCartLocale: { cart: updated } } } });
+        const callback = jest.fn();
+
+        await cart.updateLocale('cart-1', 'it-IT', token, callback);
+
+        const [url, config] = global.fetch.mock.calls[0];
+        expect(url).toBe('/graphql');
+        expect(config.method).toBe('POST');
+        expect(config.headers.Authorization).toBe(`Bearer ${token}`);
+        expect(JSON.parse(config.body).variables).toEqual({
+            input: { cartEntityId: 'cart-1', data: { locale: 'it-IT' } },
+        });
+        expect(callback).toHaveBeenCalledWith(null, updated);
+    });
+
+    test('prefixes the endpoint with baseUrl and forwards abortSignal', async () => {
+        mockFetchResponse({ data: { cart: { updateCartLocale: { cart: {} } } } });
+        const { signal } = new AbortController();
+
+        await cart.updateLocale('cart-1', 'it-IT', token, jest.fn(), {
+            baseUrl: 'https://store.example.com/it',
+            abortSignal: signal,
+        });
+
+        const [url, config] = global.fetch.mock.calls[0];
+        expect(url).toBe('https://store.example.com/it/graphql');
+        expect(config.signal).toBe(signal);
+    });
+
+    test('returns an error when the GraphQL response contains errors', async () => {
+        mockFetchResponse({ errors: [{ message: 'Cart not found' }] });
+        const callback = jest.fn();
+
+        await cart.updateLocale('cart-1', 'it-IT', token, callback);
+
+        expect(callback.mock.calls[0][0]).toEqual(expect.objectContaining({ message: 'Cart not found' }));
+    });
+
+    test('returns an error when the mutation result contains errors', async () => {
+        mockFetchResponse({
+            data: {
+                cart: {
+                    updateCartLocale: {
+                        cart: null,
+                        errors: [{ __typename: 'LocaleInvalidError', message: 'Invalid locale' }],
+                    },
+                },
+            },
+        });
+        const callback = jest.fn();
+
+        await cart.updateLocale('cart-1', 'xx-XX', token, callback);
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback.mock.calls[0][0]).toEqual(expect.objectContaining({ message: 'Invalid locale' }));
+    });
+
+    test('returns an error on a non-OK HTTP response', async () => {
+        mockFetchResponse({}, { ok: false, status: 401 });
+        const callback = jest.fn();
+
+        await cart.updateLocale('cart-1', 'it-IT', token, callback);
+
+        expect(callback.mock.calls[0][0].message).toContain('401');
+    });
+
+    test('returns an error when the request fails', async () => {
+        global.fetch = jest.fn(() => Promise.reject(new Error('network down')));
+        const callback = jest.fn();
+
+        await cart.updateLocale('cart-1', 'it-IT', token, callback);
+
+        expect(callback.mock.calls[0][0]).toEqual(expect.objectContaining({ message: 'network down' }));
+    });
+});
