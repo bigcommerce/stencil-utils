@@ -13,6 +13,14 @@ export const normalizeQueryStringParams = (params) => {
     return paramString;
 };
 
+/**
+ * Check whether a value is a string with non-whitespace content
+ * @param {*} value
+ * @returns {boolean}
+ */
+export const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
+
 export default {
     normalizeQueryStringParams,
+    isNonEmptyString,
 };

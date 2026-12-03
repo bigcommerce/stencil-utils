@@ -1,6 +1,7 @@
 import BodlEventsCart from '../bodl/emitters/cart';
 import Base from './base';
 import Hooks from '../hooks';
+import { isNonEmptyString } from '../lib/utils';
 
 export default class extends Base {
     constructor(version) {
@@ -260,6 +261,36 @@ export default class extends Base {
         };
 
         this.remoteRequest('/cart/update', 'POST', { params: payload }, callback);
+    }
+
+    /**
+     * Update the locale of a cart using the Storefront GraphQL API
+     *
+     * @param {String} cartId
+     * @param {String} locale - e.g. 'it-IT'
+     * @param {String} token - Storefront API token
+     * @param {Function} callback - called with (err, cart), where cart is { entityId, locale }
+     * @param {Object} [requestOptions] - { baseUrl, abortSignal }
+     */
+    updateLocale(cartId, locale, token, callback, requestOptions = {}) {
+        if (![cartId, locale, token].every(isNonEmptyString)) {
+            return callback(new Error('cartId, locale and token are required to update the cart locale'));
+        }
+
+        const query = `
+            mutation UpdateCartLocale($input: UpdateCartLocaleInput!) {
+                cart {
+                    updateCartLocale(input: $input) {
+                        cart { entityId locale }
+                    }
+                }
+            }
+        `;
+        const variables = { input: { cartEntityId: cartId, data: { locale } } };
+
+        return this.makeGqlRequest(query, variables, token, requestOptions, (err, data) => {
+            callback(err, data && data.cart.updateCartLocale.cart);
+        });
     }
 
     /**
