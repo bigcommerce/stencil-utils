@@ -282,6 +282,7 @@ export default class extends Base {
                 cart {
                     updateCartLocale(input: $input) {
                         cart { entityId locale }
+                        errors { __typename ... on Error { message } }
                     }
                 }
             }
@@ -289,7 +290,17 @@ export default class extends Base {
         const variables = { input: { cartEntityId: cartId, data: { locale } } };
 
         return this.makeGqlRequest(query, variables, token, requestOptions, (err, data) => {
-            callback(err, data && data.cart.updateCartLocale.cart);
+            if (err) {
+                return callback(err);
+            }
+
+            const { cart, errors } = data.cart.updateCartLocale;
+
+            if (errors && errors.length > 0) {
+                return callback(new Error(errors.map((error) => error.message).join('; ')));
+            }
+
+            callback(null, cart);
         });
     }
 

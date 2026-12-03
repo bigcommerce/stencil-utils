@@ -240,6 +240,25 @@ describe('updateLocale', () => {
         expect(callback.mock.calls[0][0]).toEqual(expect.objectContaining({ message: 'Cart not found' }));
     });
 
+    test('returns an error when the mutation result contains errors', async () => {
+        mockFetchResponse({
+            data: {
+                cart: {
+                    updateCartLocale: {
+                        cart: null,
+                        errors: [{ __typename: 'LocaleInvalidError', message: 'Invalid locale' }],
+                    },
+                },
+            },
+        });
+        const callback = jest.fn();
+
+        await cart.updateLocale('cart-1', 'xx-XX', token, callback);
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback.mock.calls[0][0]).toEqual(expect.objectContaining({ message: 'Invalid locale' }));
+    });
+
     test('returns an error on a non-OK HTTP response', async () => {
         mockFetchResponse({}, { ok: false, status: 401 });
         const callback = jest.fn();
