@@ -1,3 +1,10 @@
+## [6.23.1](https://github.com/bigcommerce/stencil-utils/compare/6.23.0...6.23.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** TRAC-2608 update dependencies to address known security vulnerabilities ([#247](https://github.com/bigcommerce/stencil-utils/issues/247)) ([516e8ea](https://github.com/bigcommerce/stencil-utils/commit/516e8eacc45e90bbbf1c371e011521978bd9031b))
+
 # [6.23.0](https://github.com/bigcommerce/stencil-utils/compare/6.22.0...6.23.0) (2026-04-08)
 
 
