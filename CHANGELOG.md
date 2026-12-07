@@ -1,3 +1,15 @@
+# [6.24.0](https://github.com/bigcommerce/stencil-utils/compare/6.23.1...6.24.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* TRAC-2811 handle mutation errors in cart updateLocale ([717db8c](https://github.com/bigcommerce/stencil-utils/commit/717db8c33be13b7fdfdab21cec0e1f5eb5373877))
+
+
+### Features
+
+* TRAC-2811 add cart updateLocale and makeGqlRequest ([0cdb511](https://github.com/bigcommerce/stencil-utils/commit/0cdb511de1d6d90c5c7abf6d8c852f1cf4b9a81f))
+
 ## [6.23.1](https://github.com/bigcommerce/stencil-utils/compare/6.23.0...6.23.1) (2026-12-07)
 
 
